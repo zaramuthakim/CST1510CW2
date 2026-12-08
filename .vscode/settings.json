@@ -1,5 +1,6 @@
 {
     "python.analysis.extraPaths": [
-        "./Week 10 - SQL, Properly/DEMO/project"
+        "./Week 10 - SQL, Properly/DEMO/project",
+        "./Week 11 - Streamlit Dashboard/DEMO/project"
     ]
 }
