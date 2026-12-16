@@ -1,48 +1,62 @@
 """
-pages/1_Data.py - Week 11: look at the data, search it and sort it.
+pages/3_Manage.py - Week 11: add, edit and delete rows.
 """
-import sys
-from pathlib import Path
 
-# Get the project root directory (parent of the current 'pages' folder)
-project_root = Path(__file__).resolve().parent.parent
-sys.path.append(str(project_root))
-
-# Now you can import your modules
-import streamlit as st
-from app_model.db import connect_database
-# ... rest of your imports
-
+import pandas as pd
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import count_records, get_all_records, get_columns, search_records
+from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
 from app_model.session import require_login
 
-st.set_page_config(page_title="Data", layout="wide")
+st.set_page_config(page_title="Manage", layout="wide")
 require_login()
 
-st.title("Data")
+st.title("Manage the data")
 conn = connect_database()
 
-try:
-    df = get_all_records(conn)
-except Exception:          # the records table does not exist yet
-    st.info("The database has no data yet. Run `python load_data.py` in the terminal first.")
+df = get_all_records(conn)
+if df.empty:
+    st.info("The database is empty. Run `python load_data.py` in the terminal first.")
     st.stop()
 
-# search
-left, right = st.columns([1, 2])
-search_column = left.selectbox("Search in column", get_columns(conn))
-search_text = right.text_input("Contains")
-if search_text:
-    df = search_records(conn, search_column, search_text)
+columns = get_columns(conn)
+is_number = {c: pd.api.types.is_numeric_dtype(df[c]) for c in columns}
 
-# sort
-sort_column = st.selectbox("Sort by", df.columns)
-largest_first = st.checkbox("Largest first", value=True)
-df = df.sort_values(sort_column, ascending=not largest_first)
+add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
 
-st.caption(f"Showing {len(df)} of {count_records(conn)} rows")
-st.dataframe(df, hide_index=True)
+with add_tab:
+    with st.form("add_form"):
+        values = {}
+        for column in columns:
+            if is_number[column]:
+                values[column] = st.number_input(column, value=0.0)
+            else:
+                values[column] = st.text_input(column)
+        if st.form_submit_button("Add row"):
+            add_record(conn, values)
+            st.success("Row added.")
+
+with edit_tab:
+    row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
+    column = st.selectbox("Column to change", columns, key="edit_col")
+    if is_number[column]:
+        new_value = st.number_input("New value", value=0.0, key="edit_number")
+    else:
+        new_value = st.text_input("New value", key="edit_text")
+    if st.button("Save change"):
+        if update_record(conn, int(row_id), column, new_value):
+            st.success("Updated.")
+        else:
+            st.error("No row has that id.")
+
+with delete_tab:
+    delete_id = st.number_input("row_id of the row to delete", min_value=1, step=1, key="delete_id")
+    sure = st.checkbox("Yes, delete it for good")
+    if st.button("Delete row", disabled=not sure):
+        if delete_record(conn, int(delete_id)):
+            st.success("Deleted.")
+        else:
+            st.error("No row has that id.")
+
 conn.close()
