@@ -1,10 +1,11 @@
-# Data Manager & AI Assistant
+# Earthquake Data Manager & AI Assistant
 
-A Streamlit app that lets users securely log in, manage records in a database, view a dashboard of charts, and ask an AI assistant questions about the data. It is built for students and small teams who want a simple way to store, explore, and query their own datasets.
+A Streamlit app that lets users securely log in, manage earthquake records in a database, view a dashboard of charts, and ask an AI assistant questions about the data. It is built for students and small teams who want a simple way to store, explore, and query real-world seismic data.
 
-**Data:** Replace this with your actual API URL from `fetch_data.py`
+**Data:** https://earthquake.usgs.gov/fdsnws/event/1/query
 
 ## Run it
+
 
 
 To use the Ask AI page, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` and put your key in it (never upload that file).
